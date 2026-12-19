@@ -1,0 +1,46 @@
+﻿{
+    "lamelo":  {
+                   "hash":  "25037a372cfdefd82777b13278529db6c9ea15efb8d30b7632d4e1e55b37a9cc",
+                   "createdAt":  "2026-12-18T22:31:47.7983796+01:00",
+                   "profile":  {
+                                   "pseudo":  "Lamelo",
+                                   "credits":  276,
+                                   "xp":  470,
+                                   "level":  11,
+                                   "wins":  20,
+                                   "gamesPlayed":  31,
+                                   "criminalChance":  20,
+                                   "randomEachMatch":  false,
+                                   "ownedSkins":  [
+                                                      "surv_default",
+                                                      "crim_default",
+                                                      "pol_default",
+                                                      "ins_default",
+                                                      "raid_default",
+                                                      "surv_parka",
+                                                      "surv_neon",
+                                                      "crim_gold",
+                                                      "pol_bri",
+                                                      "crim_cyber",
+                                                      "pol_valkyrie",
+                                                      "crim_reaper",
+                                                      "surv_ghost",
+                                                      "pol_cyber",
+                                                      "crim_kingpin",
+                                                      "surv_solaris",
+                                                      "ins_nova",
+                                                      "raid_seraph"
+                                                  ],
+                                   "equipped":  {
+                                                    "SURVIVOR":  "surv_solaris",
+                                                    "CRIMINAL":  "crim_reaper",
+                                                    "POLICE":  "pol_cyber",
+                                                    "INSURGENT":  "ins_nova",
+                                                    "RAID":  "raid_seraph"
+                                                }
+                               },
+                   "pseudo":  "Lamelo",
+                   "token":  "5026341a7eb1411f854005a943ea393f",
+                   "salt":  "39266d55c1c046e7ab9c2647809848b4"
+               }
+}

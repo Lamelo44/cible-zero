@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cible Zéro</title>
+  <link rel="stylesheet" href="css/style.css?v=36" />
+</head>
+<body>
+  <div id="gameContainer">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Effets plein écran (tension cardiaque / gore / flashbang) -->
+    <div id="vignetteOverlay"></div>
+    <div id="goreOverlay"></div>
+    <div id="flashOverlay"></div>
+
+    <!-- Menu principal -->
+    <div id="menuOverlay" class="overlay visible">
+      <div class="menu-card">
+        <header class="menu-header">
+          <h1>CIBLE <span>ZÉRO</span></h1>
+        </header>
+
+        <div class="profile-bar">
+          <button type="button" id="openAccountBtn" class="btn-account" title="Compte joueur"><span data-ic="user" data-ic-size="14"></span>Invité</button>
+          <div class="profile-left">
+            <div class="profile-rank-row">
+              <span id="menuRank" class="rank-pill">Recrue · Niv. 1</span>
+              <span id="menuXpText" class="xp-text">0 / 150 XP</span>
+            </div>
+            <div class="xp-track"><div id="menuXpFill" class="xp-fill"></div></div>
+          </div>
+          <div class="credits-chip">
+            <span class="coin-icon" data-ic="coins" data-ic-size="14"></span>
+            <span id="menuCredits">350</span>
+            <small>CR</small>
+          </div>
+          <button type="button" id="openCratesBtn" class="btn-shop"><span data-ic="box" data-ic-size="14"></span>Caisses</button>
+          <button type="button" id="openLockerBtn" class="btn-locker"><span data-ic="briefcase" data-ic-size="14"></span>Casier</button>
+          <button type="button" id="openFriendsBtn" class="btn-friends" title="Amis et demandes"><span data-ic="users" data-ic-size="14"></span>Amis <span id="friendsNotifBadge" class="notif-badge hidden">0</span></button>
+          <button type="button" id="openSettingsBtn" class="icon-btn" title="Paramètres"><span data-ic="sliders" data-ic-size="16"></span></button>
+        </div>
+
+        <div class="mode-switcher" role="tablist" aria-label="Mode de jeu">
+          <button type="button" id="modeSoloBtn" class="mode-btn active">
+            <strong><span data-ic="cpu" data-ic-size="14"></span>Solo</strong>
+            <span>Avec et contre l'IA</span>
+          </button>
+          <button type="button" id="modeMultiBtn" class="mode-btn">
+            <strong><span data-ic="globe" data-ic-size="14"></span>Multijoueur</strong>
+            <span>Salons en ligne</span>
+          </button>
+        </div>
+
+        <div class="variant-switcher" role="tablist" aria-label="Type de partie">
+          <button type="button" id="variantTraqueBtn" class="variant-btn active">
+            <strong><span data-ic="eye-off" data-ic-size="14"></span>Cache-Cache</strong>
+            <span>Survie, traque et renforts</span>
+          </button>
+          <button type="button" id="variantSiegeBtn" class="variant-btn siege">
+            <strong><span data-ic="crosshair" data-ic-size="14"></span>Siège</strong>
+            <span>5v5 · Hélico et 3 otages</span>
+          </button>
+        </div>
+
+        <div id="soloMenuGrid" class="menu-grid">
+          <section class="menu-section">
+            <h2 id="roleSectionHeading">Rôle de départ</h2>
+            <div id="traqueOddsCard" class="odds-card">
+              <div class="odds-row">
+                <div class="odds-side survivor">
+                  <span class="dot survivor"></span>
+                  <span>Survivant</span>
+                  <strong id="chanceSurvivorVal">90%</strong>
+                </div>
+                <div class="odds-side criminal">
+                  <strong id="chanceCriminalVal">10%</strong>
+                  <span>Criminel</span>
+                  <span class="dot criminal"></span>
+                </div>
+              </div>
+              <div class="odds-track">
+                <div id="chanceBarCriminal" class="odds-fill-criminal" style="width:10%"></div>
+              </div>
+              <p class="odds-desc">
+                Tirage aléatoire. Chaque partie en Survivant ajoute +10 % de chance d'être Criminel.
+              </p>
+            </div>
+            <div id="siegeRoleCard" class="odds-card siege-role-card hidden">
+              <div class="siege-role-picker">
+                <button type="button" class="siege-role-btn active" data-siege-role="RANDOM">
+                  <strong><span data-ic="shuffle" data-ic-size="14"></span>Aléatoire</strong>
+                  <span>50 / 50</span>
+                </button>
+                <button type="button" class="siege-role-btn raid" data-siege-role="RAID">
+                  <strong><span data-ic="shield" data-ic-size="14"></span>RAID</strong>
+                  <span>Sauver les otages</span>
+                </button>
+                <button type="button" class="siege-role-btn criminal" data-siege-role="CRIMINAL">
+                  <strong><span data-ic="skull" data-ic-size="14"></span>Criminel</strong>
+                  <span>Défendre la zone</span>
+                </button>
+              </div>
+              <p class="odds-desc">
+                5 RAID descendent en rappel pour éliminer les Criminels ou extraire les 3 otages.
+              </p>
+            </div>
+          </section>
+
+          <section class="menu-section">
+            <h2>Durée de manche</h2>
+            <div class="pacing-selector">
+              <button type="button" class="pacing-btn" data-pacing="rapide">
+                <strong>Rapide</strong>
+                <span>Police 30s · RAID 90s</span>
+              </button>
+              <button type="button" class="pacing-btn active" data-pacing="standard">
+                <strong>Standard</strong>
+                <span>Police 45s · RAID 125s</span>
+              </button>
+              <button type="button" class="pacing-btn" data-pacing="longue">
+                <strong>Longue</strong>
+                <span>Police 65s · RAID 175s</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div id="multiMenuPanel" class="multi-menu-panel hidden">
+          <section class="menu-section">
+            <h2>Créer un salon</h2>
+            <div class="mp-create-box">
+              <div class="mp-field-row">
+                <label for="mpPacingSelect">Durée</label>
+                <select id="mpPacingSelect" class="mp-select">
+                  <option value="rapide">Rapide (30s / 60s / 90s)</option>
+                  <option value="standard" selected>Standard (45s / 85s / 125s)</option>
+                  <option value="longue">Longue (65s / 120s / 175s)</option>
+                </select>
+              </div>
+              <label class="mp-toggle-row">
+                <input type="checkbox" id="mpFillBotsCheck" checked />
+                <span>Compléter avec des bots IA <em>(décocher : joueurs uniquement)</em></span>
+              </label>
+              <button type="button" id="mpCreateBtn" class="btn-primary mp-btn-full">Créer un salon</button>
+            </div>
+          </section>
+
+          <section class="menu-section">
+            <div class="mp-join-head">
+              <h2>Rejoindre</h2>
+              <button type="button" id="mpRefreshRoomsBtn" class="icon-btn mp-refresh-btn" title="Actualiser"><span data-ic="refresh" data-ic-size="14"></span></button>
+            </div>
+            <div class="mp-join-row">
+              <input type="text" id="mpJoinCodeInput" maxlength="4" autocomplete="off" placeholder="CODE (ex: A7K2)" />
+              <button type="button" id="mpJoinCodeBtn" class="btn-secondary btn-sm">Rejoindre</button>
+            </div>
+            <div id="mpRoomsList" class="mp-rooms-list"></div>
+          </section>
+        </div>
+        <div id="mpMenuFeedback" class="auth-feedback hidden" style="margin: 8px 0 0;"></div>
+
+        <div id="soloMenuActions" class="menu-actions">
+          <button type="button" id="startBtn" class="btn-primary">JOUER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD en jeu -->
+    <div id="hud" class="hidden">
+      <!-- Barre supérieure -->
+      <div id="topBar">
+        <div class="top-left">
+          <div id="phaseBadge" class="phase-badge phase-hide">CACHE-CACHE</div>
+          <div id="matchTimer" class="match-timer">03:30</div>
+          <div id="siegeObjBadge" class="siege-obj-badge hidden"><span data-ic="target" data-ic-size="13"></span>OTAGES : 0 / 3</div>
+        </div>
+
+        <div class="timeline-container" aria-label="Chronologie">
+          <div class="timeline-track">
+            <div id="timelineFill" class="timeline-fill"></div>
+            <div class="timeline-marker m-hunt" id="markerHunt" title="Début de la traque"><span>TRAQUE</span></div>
+            <div class="timeline-marker m-police" id="markerPolice" title="Arrivée Police"><span>POLICE</span></div>
+            <div class="timeline-marker m-insurgent" id="markerInsurgent" title="Renforts Insurgés"><span>INSURGÉS</span></div>
+            <div class="timeline-marker m-raid" id="markerRaid" title="Assaut RAID"><span>RAID</span></div>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <div class="counters">
+            <div class="counter-item survivor" title="Survivants en vie">
+              <span class="dot survivor"></span>
+              <span id="countSurvivors">0</span>
+            </div>
+            <div class="counter-item order" title="Police et RAID">
+              <span class="dot police"></span>
+              <span id="countOrder">0</span>
+            </div>
+            <div class="counter-sep">vs</div>
+            <div class="counter-item criminal" title="Criminels et Insurgés">
+              <span class="dot criminal"></span>
+              <span id="countCriminals">0</span>
+            </div>
+          </div>
+          <button type="button" id="musicBtn" class="icon-btn" title="Musique"><span data-ic="music" data-ic-size="15"></span></button>
+          <button type="button" id="muteBtn" class="icon-btn" title="Son"><span data-ic="volume" data-ic-size="15"></span></button>
+          <button type="button" id="pauseBtn" class="icon-btn" title="Pause"><span data-ic="pause" data-ic-size="15"></span></button>
+        </div>
+      </div>
+
+      <!-- Bannière d'événement radio -->
+      <div id="eventBanner" class="event-banner hidden">
+        <div id="eventBannerTitle" class="event-title"></div>
+        <div id="eventBannerSub" class="event-sub"></div>
+      </div>
+
+      <!-- Fil d'actions / éliminations -->
+      <div id="killFeed" class="kill-feed"></div>
+      <div id="mpHudBadge" class="mp-hud-badge hidden"><span data-ic="globe" data-ic-size="12"></span>MULTI · ----</div>
+      <div id="fpsBadge" class="fps-badge hidden">-- FPS</div>
+
+      <!-- Chat vocal de proximité -->
+      <div id="voiceHud" class="voice-hud">
+        <div class="voice-head">
+          <span><span data-ic="mic" data-ic-size="12"></span>VOCAL</span>
+          <button type="button" id="voiceMuteBtn" class="voice-mute-btn" title="Couper le vocal"><span data-ic="volume" data-ic-size="13"></span></button>
+        </div>
+        <div id="voiceSpeakers" class="voice-speakers"></div>
+        <div class="voice-mic-row">
+          <button type="button" id="micBtn" class="mic-btn" title="Maintenir V pour parler">[V] PARLER</button>
+          <div class="mic-meter"><div id="micMeterFill" class="mic-meter-fill"></div></div>
+        </div>
+        <div class="voice-hints">
+          <span id="micStatus">Micro prêt · <kbd>V</kbd></span>
+          <span><kbd>1–4</kbd> Appels</span>
+        </div>
+      </div>
+
+      <!-- Mini-carte -->
+      <div id="minimapWrap">
+        <canvas id="minimapCanvas" width="192" height="192"></canvas>
+        <div id="minimapLabel" class="minimap-label">SECTEUR ST-MARTIN (54×54)</div>
+      </div>
+
+      <!-- Panneau joueur en bas à gauche -->
+      <div id="playerPanel" class="player-panel">
+        <div class="player-head">
+          <div id="roleBadge" class="role-badge">SURVIVANT</div>
+          <div id="stealthStatus" class="stealth-pill">VISIBLE</div>
+        </div>
+
+        <div class="stat-bars">
+          <div class="bar-row">
+            <span class="bar-label">VIE</span>
+            <div class="bar-track"><div id="hpBar" class="bar-fill hp"></div></div>
+            <span id="hpText" class="bar-val">100</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">ARM</span>
+            <div class="bar-track"><div id="armorBar" class="bar-fill armor"></div></div>
+            <span id="armorText" class="bar-val">0</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">END</span>
+            <div class="bar-track thin"><div id="staminaBar" class="bar-fill stamina"></div></div>
+            <span class="bar-val">&nbsp;</span>
+          </div>
+        </div>
+
+        <div class="loadout-row">
+          <div class="weapon-box">
+            <div id="weaponName" class="weapon-name">Sans arme</div>
+            <div id="ammoText" class="ammo-text">-- / --</div>
+          </div>
+          <div class="ability-box">
+            <div class="ability-key">CLIC D</div>
+            <div class="ability-info">
+              <div id="abilityName" class="ability-name">Caillou</div>
+              <div id="abilityCd" class="ability-cd ready">PRÊT</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Invite d'interaction contextuelle -->
+      <div id="interactPrompt" class="interact-prompt hidden"></div>
+
+      <!-- Bandes cinéma & HUD d'approche -->
+      <div id="cinemaTop" class="cinema-bar top hidden"></div>
+      <div id="cinemaBottom" class="cinema-bar bottom hidden"></div>
+      <div id="vanIntroHud" class="van-intro-hud hidden">
+        <div class="van-intro-head">
+          <span id="vanBadge" class="van-badge"><span data-ic="truck" data-ic-size="13"></span>APPROCHE — FOURGON</span>
+          <span id="vanTelemetry" class="van-telemetry">72 KM/H · APPROCHE</span>
+          <span id="vanCountdown" class="van-cd">PORTES : 10s</span>
+          <span id="vanSkipHint" class="van-skip hidden">[ESPACE] Passer</span>
+        </div>
+        <div id="vanDialogue" class="van-dialogue">Corbeau : Préparez vos armes, on arrive sur zone.</div>
+        <div class="van-progress-track"><div id="vanProgressFill" class="van-progress-fill"></div></div>
+      </div>
+
+      <!-- Bandeau spectateur / réapparition -->
+      <div id="spectatorBanner" class="spectator-banner hidden">
+        <div class="spec-info">
+          <div id="spectatorTitle" class="spec-title">VOUS AVEZ ÉTÉ ÉLIMINÉ</div>
+          <div id="spectatorSub" class="spec-sub">En attente de renforts…</div>
+        </div>
+        <div class="spec-countdown">
+          <span class="spec-cd-label">RETOUR</span>
+          <span id="respawnTimer" class="spec-cd-val">--s</span>
+        </div>
+        <div class="spec-controls">
+          <span id="spectateTarget" class="spec-target">Caméra : —</span>
+          <span class="spec-hint"><kbd>Espace</kbd> Caméra</span>
+          <button type="button" id="speedToggleBtn" class="btn-small">Vitesse x1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2>PAUSE</h2>
+        <div class="pause-controls">
+          <div><kbd>ZQSD</kbd> / <kbd>Flèches</kbd><span>Déplacement</span></div>
+          <div><kbd>Souris</kbd> / <kbd>Clic G</kbd><span>Viser et tirer</span></div>
+          <div><kbd>Shift</kbd><span>Courir</span></div>
+          <div><kbd>Ctrl</kbd> / <kbd>C</kbd><span>Marcher discrètement</span></div>
+          <div><kbd>E</kbd><span>Se cacher / Fouiller / Libérer</span></div>
+          <div><kbd>Clic D</kbd> / <kbd>A</kbd><span>Capacité tactique</span></div>
+          <div><kbd>R</kbd><span>Recharger</span></div>
+          <div><kbd>G</kbd><span>Signaler un ennemi</span></div>
+          <div><kbd>Espace</kbd><span>Changer de caméra</span></div>
+          <div><kbd>Échap</kbd><span>Pause / Reprendre</span></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="resumeBtn" class="btn-primary">Reprendre</button>
+          <button type="button" id="pauseSettingsBtn" class="btn-secondary"><span data-ic="sliders" data-ic-size="14"></span>Paramètres</button>
+          <button type="button" id="pauseRestartBtn" class="btn-secondary">Recommencer</button>
+          <button type="button" id="pauseMenuBtn" class="btn-secondary">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fin de partie -->
+    <div id="endOverlay" class="overlay hidden">
+      <div class="modal-card end-card">
+        <div id="endBadge" class="end-badge">FIN DE MANCHE</div>
+        <h2 id="endTitle">VICTOIRE</h2>
+        <p id="endSubtitle" class="end-subtitle"></p>
+        <div id="endStats" class="end-stats"></div>
+        <div id="endRewards" class="end-rewards"></div>
+        <div class="modal-actions">
+          <button type="button" id="restartBtn" class="btn-primary">Rejouer</button>
+          <button type="button" id="endShopBtn" class="btn-shop"><span data-ic="box" data-ic-size="14"></span>Caisses</button>
+          <button type="button" id="menuBtn" class="btn-secondary">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Caisses & Casier -->
+    <div id="shopOverlay" class="overlay hidden">
+      <div class="shop-card">
+        <div class="shop-header">
+          <div>
+            <h2 id="shopTitle">Caisses</h2>
+            <p class="shop-sub">Skins débloqués via les caisses</p>
+          </div>
+          <div class="shop-header-right">
+            <div class="credits-chip">
+              <span class="coin-icon" data-ic="coins" data-ic-size="14"></span>
+              <span id="shopCredits">350</span>
+              <small>CR</small>
+            </div>
+            <button type="button" id="closeShopBtn" class="btn-secondary">Fermer</button>
+          </div>
+        </div>
+
+        <div class="view-switcher">
+          <button type="button" id="tabViewCrates" class="view-btn active"><span data-ic="box" data-ic-size="14"></span>Caisses</button>
+          <button type="button" id="tabViewLocker" class="view-btn"><span data-ic="briefcase" data-ic-size="14"></span>Casier</button>
+        </div>
+
+        <!-- VUE CAISSES -->
+        <div id="cratesView">
+          <div class="crates-row four">
+            <div class="crate-card standard">
+              <div class="crate-info">
+                <strong><span data-ic="box" data-ic-size="15"></span>Caisse Tactique</strong>
+                <span>Rare 68% · Épique 25% · Lég. 6% · Myth. 0,95% · Secret 0,05%</span>
+              </div>
+              <button type="button" id="openCrateStdBtn" class="btn-crate">150 CR</button>
+            </div>
+            <div class="crate-card special">
+              <div class="crate-info">
+                <strong><span data-ic="flame" data-ic-size="15"></span>Opération Spéciale</strong>
+                <span>Rare 42% · Épique 38% · Lég. 16% · Myth. 3,5% · Secret 0,5%</span>
+              </div>
+              <button type="button" id="openCrateSpecBtn" class="btn-crate special">300 CR</button>
+            </div>
+            <div class="crate-card elite">
+              <div class="crate-info">
+                <strong><span data-ic="zap" data-ic-size="15"></span>Caisse Élite</strong>
+                <span>Épique 54% · Lég. 35% · Mythique 10% · Secret 1%</span>
+              </div>
+              <button type="button" id="openCrateEliteBtn" class="btn-crate elite">480 CR</button>
+            </div>
+            <div class="crate-card mythic">
+              <div class="crate-info">
+                <strong><span data-ic="star" data-ic-size="15"></span>Caisse Mythique</strong>
+                <span>Épique 18% · Lég. 54% · Mythique 24% · Secret 4%</span>
+              </div>
+              <button type="button" id="openCrateMythicBtn" class="btn-crate mythic">850 CR</button>
+            </div>
+          </div>
+
+          <div id="rouletteWrap" class="roulette-wrap hidden">
+            <div class="roulette-needle"></div>
+            <div id="rouletteStrip" class="roulette-strip"></div>
+          </div>
+
+          <div id="crateReveal" class="crate-reveal hidden">
+            <canvas id="crateRevealCanvas" width="110" height="110"></canvas>
+            <div class="crate-reveal-info">
+              <div id="crateRevealRarity" class="rarity-tag"></div>
+              <div id="crateRevealName" class="crate-reveal-name"></div>
+              <div id="crateRevealSub" class="crate-reveal-sub"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VUE CASIER -->
+        <div id="lockerView" class="hidden">
+          <div class="locker-toolbar">
+            <button type="button" id="randomFactionBtn" class="btn-rand"><span data-ic="shuffle" data-ic-size="13"></span>Hasard (faction)</button>
+            <button type="button" id="randomAllBtn" class="btn-rand all"><span data-ic="shuffle" data-ic-size="13"></span>Tout aléatoire</button>
+            <label class="rand-toggle">
+              <input type="checkbox" id="randomEachMatchToggle" />
+              <span>Aléatoire à chaque manche</span>
+            </label>
+          </div>
+
+          <div class="shop-tabs">
+            <button type="button" class="shop-tab active" data-faction="SURVIVOR">Survivant</button>
+            <button type="button" class="shop-tab" data-faction="CRIMINAL">Criminel</button>
+            <button type="button" class="shop-tab" data-faction="POLICE">Police</button>
+            <button type="button" class="shop-tab" data-faction="INSURGENT">Insurgé</button>
+            <button type="button" class="shop-tab" data-faction="RAID">RAID</button>
+          </div>
+
+          <div id="shopGrid" class="shop-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attribution du rôle -->
+    <div id="roleSpinOverlay" class="mm2-overlay hidden">
+      <div class="mm2-stage">
+        <div class="mm2-kicker">ATTRIBUTION DU RÔLE</div>
+        <div id="roleSpinOdds" class="mm2-odds">Survivant 90% · Criminel 10%</div>
+        <div class="mm2-track">
+          <div class="mm2-selector"></div>
+          <div id="roleStrip" class="mm2-strip"></div>
+        </div>
+        <div id="roleSpinResult" class="mm2-result">&nbsp;</div>
+        <div id="roleSpinSub" class="mm2-sub">&nbsp;</div>
+      </div>
+    </div>
+
+    <!-- Paramètres -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="modal-card settings-card">
+        <h2><span data-ic="sliders" data-ic-size="18"></span>Paramètres</h2>
+        <div class="setting-group">
+          <div class="setting-label">Qualité graphique</div>
+          <div class="quality-grid">
+            <button type="button" class="quality-btn" data-quality="LOW">Basse</button>
+            <button type="button" class="quality-btn" data-quality="MEDIUM">Moyenne</button>
+            <button type="button" class="quality-btn active" data-quality="HIGH">Haute</button>
+            <button type="button" class="quality-btn" data-quality="ULTRA">Ultra</button>
+          </div>
+          <div id="qualityDesc" class="setting-hint">Recommandée</div>
+        </div>
+
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="sfxVolSlider">Bruitages</label>
+            <span id="sfxVolVal" class="mono-val">90%</span>
+          </div>
+          <input type="range" id="sfxVolSlider" min="0" max="100" value="90" />
+        </div>
+
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="musicVolSlider">Musique</label>
+            <span id="musicVolVal" class="mono-val">70%</span>
+          </div>
+          <input type="range" id="musicVolSlider" min="0" max="100" value="70" />
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-label">Voix française</div>
+          <div class="voice-select-row">
+            <select id="voiceSelect">
+              <option value="AUTO">Automatique</option>
+            </select>
+            <button type="button" id="testVoiceBtn" class="btn-secondary"><span data-ic="volume" data-ic-size="14"></span>Tester</button>
+          </div>
+        </div>
+
+        <div class="setting-toggles">
+          <label class="toggle-item"><input type="checkbox" id="setGore" checked /><span>Effets gore</span></label>
+          <label class="toggle-item"><input type="checkbox" id="setShake" checked /><span>Secousses caméra</span></label>
+          <label class="toggle-item"><input type="checkbox" id="setFps" /><span>Afficher les FPS</span></label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="closeSettingsBtn" class="btn-primary">Fermer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compte joueur -->
+    <div id="accountOverlay" class="overlay hidden">
+      <div class="modal-card account-card">
+        <div class="account-head">
+          <h2><span data-ic="user" data-ic-size="18"></span>Compte</h2>
+          <span id="accountServerBadge" class="server-pill"><span data-ic="globe" data-ic-size="12"></span>En ligne</span>
+        </div>
+
+        <div id="accountAuthView">
+          <div class="view-switcher">
+            <button type="button" id="authTabLogin" class="view-btn active">Connexion</button>
+            <button type="button" id="authTabRegister" class="view-btn">Inscription</button>
+          </div>
+          <div class="auth-form">
+            <div class="field-group">
+              <label for="authPseudo">Pseudo unique</label>
+              <input type="text" id="authPseudo" maxlength="18" placeholder="Ex : MalaMelo" autocomplete="username" spellcheck="false" />
+              <div id="pseudoAvailMsg" class="field-hint"></div>
+            </div>
+            <div class="field-group">
+              <label for="authPassword">Mot de passe</label>
+              <input type="password" id="authPassword" placeholder="4 caractères minimum" autocomplete="current-password" />
+            </div>
+            <div id="authConfirmWrap" class="field-group hidden">
+              <label for="authConfirm">Confirmer</label>
+              <input type="password" id="authConfirm" placeholder="Répéter le mot de passe" autocomplete="new-password" />
+            </div>
+            <div id="authFeedback" class="auth-feedback hidden"></div>
+            <button type="button" id="authSubmitBtn" class="btn-primary" style="width:100%">Se connecter</button>
+          </div>
+        </div>
+
+        <div id="accountSignedInView" class="hidden">
+          <div class="signedin-box">
+            <div id="accountUserTitle" class="signedin-name">MalaMelo</div>
+            <div id="accountUserSummary" class="signedin-sub"></div>
+          </div>
+          <p class="setting-hint" style="text-align:center;margin-bottom:14px;">
+            Progression, crédits et skins synchronisés sur ce compte.
+          </p>
+          <div class="modal-actions">
+            <button type="button" id="logoutBtn" class="btn-secondary">Déconnexion</button>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top:12px;">
+          <button type="button" id="closeAccountBtn" class="btn-secondary">Fermer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Amis -->
+    <div id="friendsOverlay" class="overlay hidden">
+      <div class="modal-card friends-card">
+        <div class="account-head">
+          <h2><span data-ic="users" data-ic-size="18"></span>Amis</h2>
+          <span id="friendsModeBadge" class="server-pill">En ligne</span>
+        </div>
+
+        <div id="friendsGuestView">
+          <div class="signedin-box">
+            <div class="signedin-name" style="font-size:16px;">Compte requis</div>
+            <div class="signedin-sub">Connectez-vous pour gérer vos amis.</div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="friendsGoLoginBtn" class="btn-primary">Se connecter</button>
+          </div>
+        </div>
+
+        <div id="friendsSignedInView" class="hidden">
+          <div class="friend-add-row">
+            <input type="text" id="friendSearchInput" maxlength="18" autocomplete="off" placeholder="Pseudo du joueur" />
+            <button type="button" id="sendFriendReqBtn" class="btn-primary btn-sm">Ajouter</button>
+          </div>
+          <div id="friendFeedback" class="auth-feedback hidden" style="margin-bottom:10px;"></div>
+
+          <div class="view-switcher friends-tabs">
+            <button type="button" id="tabFriendsList" class="view-btn active">Amis (<span id="friendsCountLbl">0</span>)</button>
+            <button type="button" id="tabFriendsIncoming" class="view-btn">Reçues (<span id="incomingCountLbl">0</span>)</button>
+            <button type="button" id="tabFriendsOutgoing" class="view-btn">Envoyées (<span id="outgoingCountLbl">0</span>)</button>
+          </div>
+
+          <div id="friendsListWrap" class="friends-list-wrap"></div>
+
+          <div id="friendsDirectoryWrap" class="friends-directory-wrap">
+            <div class="friends-dir-title">Joueurs enregistrés</div>
+            <div id="friendsDirectoryList" class="friends-list-wrap compact"></div>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top:12px;">
+          <button type="button" id="closeFriendsBtn" class="btn-secondary">Fermer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Salon Multijoueur -->
+    <div id="multiLobbyOverlay" class="overlay hidden">
+      <div class="modal-card mp-lobby-card">
+        <div class="mp-lobby-head">
+          <div>
+            <h2><span data-ic="globe" data-ic-size="18"></span>Salon multijoueur</h2>
+            <div id="mpLobbyStatus" class="mp-lobby-status">En attente de joueurs…</div>
+          </div>
+          <div class="mp-code-wrap">
+            <span class="mp-code-label">CODE</span>
+            <span id="mpLobbyCode" class="mp-code-pill">----</span>
+            <button type="button" id="mpCopyCodeBtn" class="btn-secondary btn-sm"><span data-ic="copy" data-ic-size="13"></span>Copier</button>
+          </div>
+        </div>
+
+        <div id="mpLobbyPlayers" class="mp-lobby-players"></div>
+
+        <div id="mpHostControls" class="mp-host-controls">
+          <div class="mp-field-row">
+            <label for="mpLobbyPacing">Durée</label>
+            <select id="mpLobbyPacing" class="mp-select">
+              <option value="rapide">Rapide</option>
+              <option value="standard" selected>Standard</option>
+              <option value="longue">Longue</option>
+            </select>
+          </div>
+          <label class="mp-toggle-row">
+            <input type="checkbox" id="mpLobbyBotsCheck" checked />
+            <span>Compléter avec des bots IA</span>
+          </label>
+        </div>
+        <div id="mpGuestInfo" class="mp-guest-info hidden"></div>
+        <div id="mpLobbyFeedback" class="auth-feedback hidden" style="margin-top:8px;"></div>
+
+        <div class="modal-actions" style="margin-top:14px;">
+          <button type="button" id="mpLeaveLobbyBtn" class="btn-secondary">Quitter</button>
+          <button type="button" id="mpStartMatchBtn" class="btn-primary">Lancer</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scripts classiques (compatible file:// sans serveur ni module CORS) -->
+  <script src="js/config.js?v=36"></script>
+  <script src="js/icons.js?v=36"></script>
+  <script src="js/settings.js?v=36"></script>
+  <script src="js/audio.js?v=36"></script>
+  <script src="js/music.js?v=36"></script>
+  <script src="js/voice.js?v=36"></script>
+  <script src="js/accounts.js?v=36"></script>
+  <script src="js/progression.js?v=36"></script>
+  <script src="js/map.js?v=36"></script>
+  <script src="js/entities.js?v=36"></script>
+  <script src="js/ai.js?v=36"></script>
+  <script src="js/renderer.js?v=36"></script>
+  <script src="js/multiplayer.js?v=36"></script>
+  <script src="js/game.js?v=36"></script>
+</body>
+</html>
